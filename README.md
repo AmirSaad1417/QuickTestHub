@@ -14,6 +14,8 @@
 
 I built **QuickTest Hub** so students and QA teams can trace a requirement from the first manual test to a verified fix.
 
+[Open QuickTest Hub](https://quicktesthub-production.up.railway.app) · Use fictional data in this demo. AI is disabled.
+
 ## The problem
 
 A requirement lives in a document, the result goes into a spreadsheet and the screenshot ends up in a group chat. When the requirement changes, the spreadsheet can still say “Passed.”

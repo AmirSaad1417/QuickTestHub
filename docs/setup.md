@@ -62,7 +62,7 @@ Vite proxies `/api` to the local server. Use `VITE_API_URL` only if the browser 
 
 ## Railway
 
-Build from the repository root with Railpack. Use one service, one replica and one persistent volume at `/data`. Generate a Railway domain and set the following service variables before starting.
+Build from the repository root with Railpack. Use one service, one replica and one persistent volume at `/data`. Set the build command to `pnpm run build`, start command to `node server/scripts/start.mjs` and health check to `/api/health` with a 180-second timeout. Generate a Railway domain and set the following service variables before starting.
 
 ~~~dotenv
 NODE_ENV=production
