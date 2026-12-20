@@ -1,0 +1,15 @@
+import express from 'express';
+import {db} from './lib/db.js';
+import {originGuard} from './middleware/auth.js';
+import {errorHandler} from './middleware/errors.js';
+import {auth} from './modules/auth.js';
+import {workspace} from './modules/workspace.js';
+export const app=express();
+app.disable('x-powered-by');
+app.use((_req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");next()});
+app.use(originGuard,express.json({limit:'1mb'}));
+app.get('/api/health',async(_req,res)=>{await db.$queryRaw`SELECT 1`;res.json({data:{status:'ok',database:'connected'}})});
+app.use('/api/auth',auth);
+app.use('/api',workspace);
+app.use((_req,res)=>res.status(404).json({error:{message:'Route not found'}}));
+app.use(errorHandler);

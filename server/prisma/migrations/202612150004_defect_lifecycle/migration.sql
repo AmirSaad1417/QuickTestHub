@@ -1,0 +1,12 @@
+ALTER TABLE "Defect" ADD COLUMN "severity" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "reproduction" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "expectedBehavior" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "actualBehavior" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "environment" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "resolutionNotes" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "verificationNotes" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "reopeningReason" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "verificationExecutionId" TEXT REFERENCES "TestExecution"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Defect" ADD COLUMN "history" TEXT;
+ALTER TABLE "Defect" ADD COLUMN "resolvedAt" DATETIME;
+ALTER TABLE "Defect" ADD COLUMN "verifiedAt" DATETIME;

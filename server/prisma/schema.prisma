@@ -1,0 +1,286 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  memberships ProjectMember[]
+  assignedDefects Defect[]
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  projects     Project[]
+  sessions     Session[]
+  activity     Activity[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Project {
+  code String @unique
+  sequences RecordSequence[]
+  activity Activity[]
+  plans QAPlan[]
+  members ProjectMember[]
+  id           String          @id @default(uuid())
+  ownerId      String
+  owner        User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  title        String
+  description  String          @default("")
+  status       String          @default("Planning")
+  priority     String          @default("Medium")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  requirements Requirement[]
+  suites       TestSuite[]
+  cases        TestCase[]
+  defects      Defect[]
+  executions   TestExecution[]
+
+  @@index([ownerId])
+}
+
+model Requirement {
+  number Int
+  @@unique([projectId, number])
+  id          String     @id @default(uuid())
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  title       String
+  description String     @default("")
+  status      String     @default("Draft")
+  priority    String     @default("Medium")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  cases       TestCase[]
+
+  @@index([projectId])
+}
+
+model TestSuite {
+  number Int
+  @@unique([projectId, number])
+  plans QAPlan[]
+  id          String     @id @default(uuid())
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  title       String
+  description String     @default("")
+  status      String     @default("Draft")
+  priority    String     @default("Medium")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  cases       TestCase[]
+
+  @@index([projectId])
+}
+
+model TestCase {
+  preconditions String?
+  number Int
+  @@unique([projectId, number])
+  id           String          @id @default(uuid())
+  projectId    String
+  project      Project         @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  suiteId      String?
+  suite        TestSuite?      @relation(fields: [suiteId], references: [id], onDelete: Restrict)
+  requirements Requirement[]
+  title        String
+  description  String          @default("")
+  status       String          @default("Draft")
+  priority     String          @default("Medium")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  steps        TestStep[]
+  executions   TestExecution[]
+  defects      Defect[]
+
+  @@index([projectId])
+  @@index([suiteId])
+}
+
+model TestStep {
+  id       String   @id @default(uuid())
+  caseId   String
+  testCase TestCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  position Int
+  action   String
+  expected String
+
+  @@unique([caseId, position])
+}
+
+model TestExecution {
+  buildVersion String?
+  environment String?
+  browserDevice String?
+  testerName String?
+  preconditions String?
+  number Int
+  @@unique([projectId, number])
+  attachments Attachment[]
+  id             String                @id @default(uuid())
+  caseId         String
+  testCase       TestCase              @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  projectId      String
+  project        Project               @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  caseTitle      String
+  requirementIds Json
+  status         String
+  notes          String                @default("")
+  createdAt      DateTime              @default(now())
+  results        ExecutionStepResult[]
+  defects        Defect[] @relation("Original")
+  verifiedDefects Defect[] @relation("Verification")
+
+  @@index([projectId, createdAt])
+  @@index([caseId, createdAt])
+}
+
+model ExecutionStepResult {
+  id          String        @id @default(uuid())
+  executionId String
+  execution   TestExecution @relation(fields: [executionId], references: [id], onDelete: Restrict)
+  stepId      String
+  position    Int
+  action      String
+  expected    String
+  actual      String        @default("")
+  outcome     String
+
+  @@unique([executionId, position])
+}
+
+model Defect {
+  resolution String?
+  duplicateOfId String?
+  duplicateOf Defect? @relation("Duplicate", fields: [duplicateOfId], references: [id], onDelete: Restrict)
+  duplicates Defect[] @relation("Duplicate")
+  resolvedBy String?
+  resolvedById String?
+  reviewedBy String?
+  @@index([duplicateOfId])
+  number Int
+  @@unique([projectId, number])
+  severity String?
+  reproduction String?
+  expectedBehavior String?
+  actualBehavior String?
+  environment String?
+  resolutionNotes String?
+  verificationNotes String?
+  reopeningReason String?
+  verificationExecutionId String?
+  history String?
+  resolvedAt DateTime?
+  verifiedAt DateTime?
+  verification TestExecution? @relation("Verification", fields: [verificationExecutionId], references: [id], onDelete: Restrict)
+  attachments Attachment[]
+  assigneeId String?
+  assignee User? @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  @@index([projectId, assigneeId])
+  id          String         @id @default(uuid())
+  projectId   String
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  caseId      String?
+  testCase    TestCase?      @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  executionId String?
+  execution   TestExecution? @relation("Original", fields: [executionId], references: [id], onDelete: Restrict)
+  title       String
+  description String         @default("")
+  status      String         @default("Open")
+  priority    String         @default("Medium")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([projectId, status])
+  @@index([caseId])
+  @@index([executionId])
+}
+
+model Activity {
+  module String?
+  recordId String?
+  reference String?
+  projectId String?
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model ProjectMember {
+  projectId String
+  userId String
+  role String
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+model QAPlan {
+  completion Json?
+  number Int
+  @@unique([projectId, number])
+  revision Int @default(1)
+  id String @id @default(uuid())
+  projectId String
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  suites TestSuite[]
+  title String
+  status String @default("Draft")
+  objectives String
+  scope String
+  exclusions String
+  strategy String
+  entryCriteria String
+  exitCriteria String
+  risks String
+  startDate String?
+  endDate String?
+  @@index([projectId, status])
+}
+
+model Attachment {
+  id String @id
+  name String
+  mime String
+  size Int
+  executionId String?
+  execution TestExecution? @relation(fields: [executionId], references: [id], onDelete: Restrict)
+  defectId String?
+  defect Defect? @relation(fields: [defectId], references: [id], onDelete: Cascade)
+  @@index([executionId])
+  @@index([defectId])
+}
+
+model RecordSequence {
+  projectId String
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind String
+  value Int
+
+  @@id([projectId, kind])
+}

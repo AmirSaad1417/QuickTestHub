@@ -1,0 +1,5 @@
+BEGIN IMMEDIATE;
+ALTER TABLE "Activity" ADD COLUMN "module" TEXT;
+ALTER TABLE "Activity" ADD COLUMN "recordId" TEXT;
+ALTER TABLE "Activity" ADD COLUMN "reference" TEXT;
+COMMIT;

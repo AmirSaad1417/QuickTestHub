@@ -1,0 +1,52 @@
+name: Verify QuickTest Hub
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AI_ENABLED: "false"
+      AI_TESTING_MODE: "false"
+      AI_FREE_ONLY: "true"
+      DATABASE_URL: "file:./ci.db"
+      EVIDENCE_DIR: "./storage/ci-evidence"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26.13.0"
+          package-manager-cache: false
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@11.25.0
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir server install --frozen-lockfile
+          pnpm --dir client install --frozen-lockfile
+      - name: Prepare disposable database
+        run: |
+          cp server/.env.example server/.env
+          pnpm --dir server db:generate
+          pnpm --dir server db:migrate
+      - name: Verify server and client
+        run: |
+          for package in server client; do
+            for task in typecheck lint test build; do
+              pnpm --dir "$package" run "$task"
+            done
+          done
+      - name: Audit server
+        run: pnpm --dir server audit
+      - name: Audit client
+        if: success() || failure()
+        run: pnpm --dir client audit

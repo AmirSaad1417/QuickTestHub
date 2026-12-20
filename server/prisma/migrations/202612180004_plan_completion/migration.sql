@@ -1,0 +1,1 @@
+ALTER TABLE "QAPlan" ADD COLUMN "completion" JSONB;
