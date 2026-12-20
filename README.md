@@ -5,7 +5,7 @@
 ![A login test misses its two-second target. The team records a defect and verifies the fix at 1.65 seconds.](docs/quicktest.svg)
 
 <p align="center">
-  <a href="#getting-started">Run locally</a> ·
+  <a href="https://quicktesthub-production.up.railway.app"><strong>Live demo</strong></a> · <a href="#getting-started">Run locally</a> ·
   <a href="#workspace-tour">Screenshots</a> ·
   <a href="docs/workflow.md">User guide</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
@@ -14,7 +14,7 @@
 
 I built **QuickTest Hub** so students and QA teams can trace a requirement from the first manual test to a verified fix.
 
-[Open QuickTest Hub](https://quicktesthub-production.up.railway.app) · Use fictional data in this demo. AI is disabled.
+Use fictional data in the demo. QuickTest AI is enabled, so leave personal information and credentials out of prompts.
 
 ## The problem
 
