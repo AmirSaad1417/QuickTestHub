@@ -45,6 +45,8 @@ jobs:
               pnpm --dir "$package" run "$task"
             done
           done
+      - name: Check production startup and restart
+        run: node server/scripts/smoke.mjs
       - name: Audit server
         run: pnpm --dir server audit
       - name: Audit client

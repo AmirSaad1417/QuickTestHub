@@ -1,0 +1,12 @@
+{
+  "name": "quicktesthub",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": "26.13.0"
+  },
+  "scripts": {
+    "build": "pnpm --dir server install --prod=false --frozen-lockfile && pnpm --dir client install --prod=false --frozen-lockfile && pnpm --dir server db:generate && pnpm --dir server build && pnpm --dir client build",
+    "start": "node server/scripts/start.mjs"
+  }
+}

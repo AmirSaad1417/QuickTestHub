@@ -1,5 +1,7 @@
+import {config} from '../config/env.js';
+import {isIP} from 'node:net';
 import {Router} from 'express';
-import {rateLimit} from 'express-rate-limit';
+import {rateLimit,ipKeyGenerator} from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import {z} from 'zod';
 import {db} from '../lib/db.js';
@@ -9,7 +11,12 @@ const credentials=z.object({email:z.email().max(254).transform(v=>v.toLowerCase(
 const register=credentials.extend({name:z.string().trim().min(1).max(120)}).strict();
 const safeUser={id:true,name:true,email:true} as const;
 export const auth=Router();
-const limit=rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{message:'Too many authentication attempts. Try again later.'}}});
+// Railway's public edge supplies X-Real-IP. Do not trust arbitrary forwarded chains.
+const limit=rateLimit({
+ keyGenerator(req){
+  const edge=config.NODE_ENV==='production'&&process.env.RAILWAY_SERVICE_ID?req.get('X-Real-IP'):undefined;
+  return ipKeyGenerator(edge&&isIP(edge)?edge:req.socket.remoteAddress??'unknown');
+ },windowMs:15*60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{message:'Too many authentication attempts. Try again later.'}}});
 auth.post('/register',limit,async(req,res)=>{
  const value=register.parse(req.body);const passwordHash=await bcrypt.hash(value.password,12);
  const user=await db.user.create({data:{name:value.name,email:value.email,passwordHash},select:safeUser});

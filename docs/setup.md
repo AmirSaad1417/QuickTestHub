@@ -59,3 +59,21 @@ Vite proxies `/api` to the local server. Use `VITE_API_URL` only if the browser 
 | Server changes are missing | Rebuild before using start or use `pnpm --dir server dev` during development. |
 | A test cannot run | Open the case, add an action and expected result, then save. Check the displayed eligibility guidance. |
 | AI is unavailable | Continue manual work. Check the [server-side integration](architecture.md#quicktest-ai) privately. |
+
+## Railway
+
+Build from the repository root with Railpack. Use one service, one replica and one persistent volume at `/data`. Generate a Railway domain and set the following service variables before starting.
+
+~~~dotenv
+NODE_ENV=production
+FRONTEND_ORIGIN=https://your-generated-domain.up.railway.app
+DATABASE_URL=file:/data/quicktesthub.db
+EVIDENCE_DIR=/data/evidence
+AI_ENABLED=false
+AI_TESTING_MODE=false
+AI_FREE_ONLY=true
+~~~
+
+Replace the origin with the exact HTTPS address without a trailing slash. Railway assigns the port. Express serves the built client and API together. Startup applies pending migrations after the volume mounts. Check `/api/health` and available storage after each release.
+
+Keep the service on Railway's public edge for client IP handling. Use only fictional data for demos. Before upgrades, stop writes, disconnect the service and save the database, SQLite sidecars and evidence directory together in private storage. Restore them together to an empty volume while stopped, then verify a saved execution and screenshot. Confirm your plan's retention limits before relying on persistent storage.

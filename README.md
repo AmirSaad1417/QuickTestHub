@@ -1,5 +1,7 @@
 # QuickTest Hub
 
+[![Verify QuickTest Hub](https://github.com/AmirSaad1417/QuickTestHub/actions/workflows/verify.yml/badge.svg)](https://github.com/AmirSaad1417/QuickTestHub/actions/workflows/verify.yml)
+
 ![A login test misses its two-second target. The team records a defect and verifies the fix at 1.65 seconds.](docs/quicktest.svg)
 
 <p align="center">
