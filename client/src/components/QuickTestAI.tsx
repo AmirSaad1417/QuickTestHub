@@ -1,3 +1,4 @@
+import {AssistantAnswer} from './AssistantAnswer';
 import {createPortal} from 'react-dom';
 import {useEffect,useRef,useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -71,7 +72,7 @@ export function QuickTestAI({w,project,slot}:{w:Workspace;project:string;slot:HT
     }}><option value="">No record shared</option>{options.map(r=><option key={r.source+r.id} value={r.source+r.id}>{r.title}</option>)}</select>}
    </div>
    <div className="transcript" ref={transcript} role="log" aria-label="Conversation" tabIndex={0}>
-   {!valid?<p>Context unavailable. Start a new conversation.</p>:turns.length?turns.map((turn,i)=><article key={i}><p className="question">{turn.user}</p><strong>{modules[area]}</strong><p className="answer">{turn.answer}</p></article>):<div className="ai-starters">{suggestions[area].map(s=><button key={s} onClick={()=>{write(s.replace('…',' '));input.current?.focus()}}>{s}</button>)}</div>}
+   {!valid?<p>Context unavailable. Start a new conversation.</p>:turns.length?turns.map((turn,i)=><article key={i}><p className="question">{turn.user}</p><strong>{modules[area]}</strong><AssistantAnswer text={turn.answer}/></article>):<div className="ai-starters">{suggestions[area].map(s=><button key={s} onClick={()=>{write(s.replace('…',' '));input.current?.focus()}}>{s}</button>)}</div>}
    {isLoading&&<p role="status">Thinking…</p>}</div>
    {error&&<p role="alert" className="error-box">{errorMessage(error)}</p>}
    <form onSubmit={e=>{e.preventDefault();void send()}}>

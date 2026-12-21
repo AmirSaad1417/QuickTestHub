@@ -1,8 +1,16 @@
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {conversation,dialogue,message,protect} from '../src/modules/conversation.js';
 import {assist} from '../src/modules/aiProvider.js';
 
+function isolatedQuota(){
+ const dir=mkdtempSync(join(tmpdir(),'quota-'));
+ process.env.DATABASE_URL='file:'+join(dir,'synthetic.db');
+ return ()=>rmSync(dir,{recursive:true,force:true});
+}
 const expected='Coverage is incomplete.';
 const task=dialogue('requirements','Explain',{},conversation('session','requirements').state);
 const run=(id='qa',check=async()=>{})=>assist(id,task,check);
@@ -33,6 +41,7 @@ test('conversation isolation, corrections and recent-turn budget',()=>{
  assert.equal(conversation('first','a').state.turns.length,0);
 });
 test('provider policy, fallback and accounting',async t=>{
+ t.after(isolatedQuota());
  Object.assign(process.env,{AI_ENABLED:'true',AI_FREE_ONLY:'true',AI_PRIMARY_PROVIDER:'gemini',AI_FALLBACK_PROVIDER:'groq',GEMINI_MODEL:'gemini-3.1-flash-lite',GROQ_MODEL:'openai/gpt-oss-20b',GEMINI_API_KEY:'mock',GROQ_API_KEY:'mock',GEMINI_FREE_CONFIRMED:'true',GROQ_FREE_CONFIRMED:'true',AI_DAILY_USER_LIMIT:'10',AI_DAILY_GLOBAL_LIMIT:'50',AI_REQUEST_TIMEOUT_MS:'1000'});
  const calls:string[]=[];
  let mode='ok';
@@ -162,4 +171,21 @@ test('each specialist answers in scope and receives only the selected module foc
   assert.doesNotMatch(system,/step sequence|schedule and risks/);
   assert.deepEqual(JSON.parse(data),{request:'Check this'});
  }
+});
+
+test('daily limits survive reopening, cap overrides and reset on a new UTC day',async t=>{
+ t.after(isolatedQuota());
+ Object.assign(process.env,{AI_ENABLED:'true',AI_FREE_ONLY:'true',AI_PRIMARY_PROVIDER:'gemini',GEMINI_MODEL:'gemini-3.1-flash-lite',GEMINI_API_KEY:'mock',GEMINI_FREE_CONFIRMED:'true',AI_DAILY_USER_LIMIT:'999',AI_DAILY_GLOBAL_LIMIT:'999'});
+ t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,0,1,23,59)});
+ let calls=0;
+ t.mock.method(globalThis,'fetch',async()=>{calls++;return answer()});
+ for(let n=0;n<9;n++)await run('same');
+ const simultaneous=await Promise.allSettled([run('same'),run('same')]);
+ assert.equal(simultaneous.filter(r=>r.status==='fulfilled').length,1);
+ await assert.rejects(run('same'),{status:429});
+ for(let n=0;n<40;n++)await run('user'+n);
+ await assert.rejects(run('other'),{status:429});
+ assert.equal(calls,50);
+ t.mock.timers.tick(60000);
+ assert.equal(await run('same'),expected);
 });

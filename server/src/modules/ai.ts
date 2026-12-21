@@ -1,3 +1,4 @@
+import {localAnswer,redirect} from './answers.js';
 import {Router} from 'express';
 import {createHash} from 'node:crypto';
 import {db} from '../lib/db.js';
@@ -103,7 +104,8 @@ ai.post('/conversation',async(req,res)=>{
  }
  const evidence=JSON.parse(JSON.stringify(record,(_,v)=>typeof v==='string'?redact(v):v));
  const turnInput=redact(question);
- const answer=await assist(user,dialogue(area,turnInput,evidence,chat.state,module),async()=>{
+ const local=origin||thread?redirect(area,turnInput,true):localAnswer(area,turnInput);
+ const answer=local??await assist(user,dialogue(area,turnInput,evidence,chat.state,module),async()=>{
   if(JSON.stringify(await selected())!==original)throw new HttpError(409,'The selected data changed. Start a new conversation.');
  },cancel.signal);
  const turn={user:turnInput,answer};

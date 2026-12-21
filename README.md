@@ -66,13 +66,13 @@ The screenshots show the local university portal demo with sample data.
 
 ## QuickTest AI
 
-Students can ask for help while writing a requirement, designing a test or reviewing a result. The four assistants offer suggestions. The tester decides what to record.
+These sample conversations show how the four assistants support manual testing. Review suggestions against your specification before using them. The age examples propose test data and error messages.
 
-| Requirements Assistant | Test Cases Assistant |
+| Requirements Analysis | Defect Evaluation |
 |:---:|:---:|
-| [![Login requirement suggestions](docs/screenshots/ai-requirements.webp)](docs/screenshots/ai-requirements.webp) | [![Test ideas for opening, resizing and closing a dialog](docs/screenshots/ai-cases.webp)](docs/screenshots/ai-cases.webp) |
-
-The **Defects Assistant** helps turn a symptom into a reproducible report. The **QA Analysis Assistant** helps interpret coverage, timing targets and release criteria.
+| [![Registration rules for credit hours and outstanding fees](docs/screenshots/ai-requirements.webp)](docs/screenshots/ai-requirements.webp) | [![Checking account lockout on the fifth failed attempt](docs/screenshots/ai-defects.webp)](docs/screenshots/ai-defects.webp) |
+| **Test Case Design** | **QA Metrics and Analysis** |
+| [![Proposed tests for ages below, within and above the inclusive range of 18 to 60](docs/screenshots/ai-cases.webp)](docs/screenshots/ai-cases.webp) | [![Calculating execution coverage and checking a strict response time limit](docs/screenshots/ai-analysis.webp)](docs/screenshots/ai-analysis.webp) |
 
 Gemini and Groq are optional. Manual testing works without an AI account. [See what information is shared](docs/architecture.md#quicktest-ai).
 

@@ -1,3 +1,5 @@
+import {DatabaseSync} from 'node:sqlite';
+import {resolve} from 'node:path';
 import {evaluationActive} from './evaluation.js';
 import {HttpError} from '../middleware/errors.js';
 
@@ -13,14 +15,22 @@ function diagnostic(provider:Provider,status:string,usage?:{promptTokenCount?:nu
 const unavailable='AI assistance is temporarily unavailable. Your saved work is unaffected.';
 const exhausted='The free AI usage limit has been reached. You can continue using QuickTest Hub manually.';
 const limit=(key:string,max:number)=>Math.min(max,Math.max(0,Number(process.env[key]??max)||0));
-const busy=new Set<string>(),counts=new Map<string,number>();
-let today='',globalCalls=0;
+const busy=new Set<string>();
 function reserve(user:string){
- const day=new Date().toISOString().slice(0,10);
- if(day!==today){today=day;counts.clear();globalCalls=0}
- const n=counts.get(user)??0;
- if(n>=limit('AI_DAILY_USER_LIMIT',10)||globalCalls>=limit('AI_DAILY_GLOBAL_LIMIT',50))throw new HttpError(429,exhausted);
- counts.set(user,n+1);globalCalls++;
+ const url=process.env.DATABASE_URL;
+ if(!url?.startsWith('file:'))throw new HttpError(503,unavailable);
+ // Keep the counter on the same persistent volume without migrating user records.
+ const path=resolve('prisma',url.slice(5).split('?')[0])+'.ai-quota.sqlite';
+ const db=new DatabaseSync(path,{timeout:1000});
+ try{
+  db.exec('CREATE TABLE IF NOT EXISTS attempts(day TEXT, account TEXT, total INTEGER, PRIMARY KEY(day,account)); BEGIN IMMEDIATE');
+  const day=new Date().toISOString().slice(0,10);
+  db.prepare('DELETE FROM attempts WHERE day < ?').run(day);
+  const row=db.prepare('SELECT COALESCE(SUM(total),0) AS used, COALESCE(SUM(total) FILTER (WHERE account=?),0) AS personal FROM attempts WHERE day=?').get(user,day)!;
+  if(Number(row.personal)>=limit('AI_DAILY_USER_LIMIT',10)||Number(row.used)>=limit('AI_DAILY_GLOBAL_LIMIT',50))throw new HttpError(429,exhausted);
+  db.prepare('INSERT INTO attempts VALUES (?,?,1) ON CONFLICT(day,account) DO UPDATE SET total=total+1').run(day,user);
+  db.exec('COMMIT');
+ }finally{db.close()}
 }
 function config(provider:Provider){
  const e=process.env,p=provider.toUpperCase(),key=e[p+'_API_KEY'],model=e[p+'_MODEL'];

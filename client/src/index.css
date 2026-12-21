@@ -306,3 +306,12 @@ button.record-ref{font:inherit;border:0;background:none;cursor:pointer;padding:0
 .outcome[data-outcome="Fail"]{--selection:#b42330}
 .outcome[data-outcome="Blocked"]{--selection:#924800}
 .outcome[data-outcome="Skip"]{--selection:#6941a5}
+
+
+.transcript .answer>:where(p,h3,ol,ul,.answer-table){margin:0 0 .65em}
+.transcript .answer h3{font-size:1em;font-weight:700}
+.transcript .answer :is(ol,ul){padding-inline-start:1.75em;list-style:revert}
+.transcript .answer li+li{margin-top:.25em}
+.transcript .answer-table{overflow-x:auto;max-width:100%;white-space:normal}
+.transcript .answer-table table{width:100%;min-width:0;table-layout:auto}
+.transcript .answer-table :is(th,td){min-width:8rem;padding:.5rem;white-space:normal;vertical-align:top;text-align:left}

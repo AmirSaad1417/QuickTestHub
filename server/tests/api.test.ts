@@ -581,6 +581,11 @@ test('real HTTP APIs with an isolated migrated database',async t=>{
    assert.equal(prompts.length,0);
    const counts=async()=>Promise.all([db.requirement.count(),db.testCase.count(),db.defect.count(),db.testExecution.count()]);
    const before=await counts();
+   const referral=await post({...body,message:'Design test cases for this requirement'});
+   assert.match((await referral.json()).data.answer,/Test Cases Assistant/);
+   const math=await post({area:'executions',message:'12 eligible cases, 9 distinct cases executed'});
+   assert.match((await math.json()).data.answer,/75%/);
+   assert.equal(prompts.length,0,'Direct referrals and exact calculations need no provider');
    assert.equal((await post(body)).status,200);
    assert.doesNotMatch(prompts[0],/Project metadata stays private|Synthetic record|Original evidence/);
    const reply=(await (await post({...body,id:record.id})).json()).data;
